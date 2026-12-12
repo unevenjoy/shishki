@@ -825,6 +825,9 @@ function applyLocalMove(row, indexes) {
   local.status = next.status;
   local.winner = next.winner;
   local.taken = next.taken;
+  if (next.status === 'finished') {
+    local.wins[next.winner] += 1;
+  }
   local.lastMove = next.lastMove;
   local.moveCount = next.moveCount;
 
@@ -855,6 +858,7 @@ function startLocal(mode) {
   stopPolling();
   clearRoomState();
   clearLocal();
+  const elfStarts = mode === 'bot' && Math.random() < 0.5;
   store.local = {
     mode,
     players:
@@ -863,10 +867,11 @@ function startLocal(mode) {
         : [{ name: 'Эльф 1', photo: null, connected: true }, { name: 'Эльф 2', photo: null, connected: true }],
     you: 0,
     rows: createInitialState().rows,
-    turn: 0,
+    turn: elfStarts ? 1 : 0,
     status: 'playing',
     winner: null,
     taken: [0, 0],
+    wins: [0, 0],
     lastMove: null,
     moveCount: 0,
     rematch: [false, false],
@@ -876,6 +881,41 @@ function startLocal(mode) {
   dom.result.hidden = true;
   openGame();
   renderGame();
+  if (mode === 'bot') {
+    announceStart(elfStarts);
+    if (elfStarts) scheduleBotMove();
+  }
+}
+
+/** Реванш в одиночной игре: счёт серии сохраняется, первый ход разыгрывается заново. */
+function resetLocalGame() {
+  const local = store.local;
+  if (!local) return;
+
+  const fresh = createInitialState(0);
+  const elfStarts = local.mode === 'bot' && Math.random() < 0.5;
+  local.rows = fresh.rows;
+  local.turn = elfStarts ? 1 : 0;
+  local.status = 'playing';
+  local.winner = null;
+  local.taken = [0, 0];
+  local.lastMove = null;
+  local.moveCount = 0;
+  local.rematch = [false, false];
+  store.shownMoveCount = -1;
+  clearSelection();
+  dom.result.hidden = true;
+  openGame();
+  renderGame();
+
+  if (local.mode === 'bot') {
+    announceStart(elfStarts);
+    if (elfStarts) scheduleBotMove();
+  }
+}
+
+function announceStart(elfStarts) {
+  toast(elfStarts ? 'Первым ходит эльф' : 'Ты ходишь первым');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -914,8 +954,9 @@ function renderPlayers(view) {
 
     const name = player?.name || 'Ждём…';
     nameElement.textContent = name;
-    scoreElement.textContent = String(view.taken?.[index] ?? 0);
-    scoreLabel.textContent = plural(view.taken?.[index] ?? 0, 'шишка', 'шишки', 'шишек');
+    const wins = view.wins?.[index] ?? 0;
+    scoreElement.textContent = String(wins);
+    scoreLabel.textContent = plural(wins, 'победа', 'победы', 'побед');
 
     const letter = (name.trim()[0] || '?').toUpperCase();
     const photo = player?.photo || '';
@@ -1022,9 +1063,10 @@ function renderResult(view) {
 
   const you = view.you >= 0 ? view.you : 0;
   const other = 1 - you;
+  const wins = view.wins || [0, 0];
   dom.resultScore.textContent = isHotseat
-    ? `${view.players[0]?.name}: ${view.taken[0]} · ${view.players[1]?.name}: ${view.taken[1]}`
-    : `Ты: ${view.taken[you]} · Соперник: ${view.taken[other]}`;
+    ? `Серия: ${wins[0]} — ${wins[1]}`
+    : `Побед в серии: ${wins[you]} — ${wins[other]}`;
 
   if (view.mode === 'online') {
     const waiting = Boolean(view.rematch?.[you]);
@@ -1240,7 +1282,7 @@ function onRematch() {
     dom.rematch.textContent = 'Ждём соперника…';
     return;
   }
-  startLocal(view.mode);
+  resetLocalGame();
 }
 
 function openCodeModal() {
