@@ -127,6 +127,23 @@ function applyStaticHome() {
 }
 
 function bootRemote() {
+  const telegramInitData = window.Telegram?.WebApp?.initData || '';
+  const localDev = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
+
+  // Открыли Pages в обычном браузере: онлайн всё равно требует initData,
+  // поэтому показываем соло-режим и не дёргаем Worker зря.
+  if (IS_REMOTE && !telegramInitData && !localDev) {
+    document.body.classList.add('is-static');
+    applyStaticHome();
+    const note = document.getElementById('static-note');
+    if (note) note.textContent = 'Онлайн-столы открываются в Telegram';
+    store.ready = true;
+    store.hadConnection = false;
+    setNet('online');
+    showHome();
+    return;
+  }
+
   store.ready = true;
   store.hadConnection = true;
   store.config = { ...store.config, devMode: false };
