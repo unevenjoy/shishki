@@ -86,7 +86,7 @@ test('бот всегда делает легальный ход', () => {
   }
 });
 
-test('мизерный ним: позиции из одних единиц', () => {
+test('позиции из одних единиц', () => {
   assert.equal(canWin([1]), false);
   assert.equal(canWin([1, 1]), true);
   assert.equal(canWin([1, 1, 1]), false);

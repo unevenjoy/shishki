@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Шишки — «Ним» грибных эльфов как Telegram Mini App с игрой вдвоём",
+  "description": "Шишки — игра грибных эльфов: Telegram Mini App для двоих",
   "engines": {
     "node": ">=20.11"
   },
