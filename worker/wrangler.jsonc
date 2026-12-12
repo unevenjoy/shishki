@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "shishki",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "9fcee8fd-e3f0-4f89-b41e-2f2991f6bb14",
       "migrations_dir": "migrations"
     }
   ],

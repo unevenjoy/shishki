@@ -79,7 +79,9 @@ Worker, клиент на `*.github.io` включает статический 
 те же страницы включают мультиплеер.
 
 **Живой сайт:** https://unevenjoy.github.io/shishki/  
-**Репозиторий:** https://github.com/unevenjoy/shishki
+**Репозиторий:** https://github.com/unevenjoy/shishki  
+**Игровой API:** https://shishki-api.unevenjoy.workers.dev  
+**Бот:** [@elvencones_bot](https://t.me/elvencones_bot) (short name `cones`)
 
 ### Первый деплой
 
