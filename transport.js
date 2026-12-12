@@ -1,17 +1,34 @@
 /**
  * Транспорт Mini App.
  *
- * - На tgcloud.ai работает Telegram Serverless: запросы к endpoints + polling.
- * - На своём сервере — WebSocket (локальная разработка и VPS-вариант).
- * - ?transport=serverless включает Serverless локально через dev-эмулятор.
+ * - tgcloud.ai — Telegram Serverless (Serverless.call + polling).
+ * - GitHub Pages + Worker — Cloudflare API (fetch + polling).
+ * - Свой сервер — WebSocket.
+ * - GitHub Pages без API — статика, только эльф.
  */
+import { CLOUDFLARE_API_URL as CONFIG_CLOUDFLARE_URL } from './config.js';
 import { detectTransport } from './transport-mode.js';
 
 const params = new URLSearchParams(location.search);
+const queryApi = (params.get('api') || '').trim();
 
-export const TRANSPORT = detectTransport(location.hostname, location.search);
+export const CLOUDFLARE_API_URL = (queryApi || CONFIG_CLOUDFLARE_URL || '').replace(/\/+$/, '');
+
+const detected = detectTransport(location.hostname, location.search, {
+  cloudflareUrl: CLOUDFLARE_API_URL,
+});
+
+export const TRANSPORT =
+  detected === 'cloudflare' && !CLOUDFLARE_API_URL
+    ? /(^|\.)github\.io$/i.test(location.hostname)
+      ? 'static'
+      : 'ws'
+    : detected;
+
 export const IS_STATIC = TRANSPORT === 'static';
 export const IS_SERVERLESS = TRANSPORT === 'serverless';
+export const IS_CLOUDFLARE = TRANSPORT === 'cloudflare';
+export const IS_REMOTE = IS_SERVERLESS || IS_CLOUDFLARE;
 
 function localDevId() {
   let id = null;
@@ -49,7 +66,6 @@ let devServerless = null;
 /** Локальный эмулятор Serverless: тот же контракт, но через /api/* dev-сервера. */
 export function installDevServerless() {
   if (!IS_SERVERLESS) return;
-  // На tgcloud.ai работает настоящий Serverless из telegram-web-app.js.
   if (/(^|\.)tgcloud\.ai$/i.test(location.hostname)) return;
 
   devServerless = {
@@ -115,4 +131,54 @@ export function serverlessCall(name, input) {
       done(error);
     }
   });
+}
+
+/** Вызов временного API на Cloudflare Workers. */
+async function cloudflareCall(name, input) {
+  if (!CLOUDFLARE_API_URL) {
+    throw Object.assign(new Error('Игровой API не настроен'), { type: 'UNAVAILABLE' });
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  const headers = { 'content-type': 'application/json' };
+  const initData = window.Telegram?.WebApp?.initData || '';
+
+  if (initData) {
+    headers['x-telegram-init-data'] = encodeURIComponent(initData);
+  } else {
+    // Локальная разработка: Worker принимает это только при DEV_MODE=1.
+    headers['x-cones-dev-id'] = localDevId();
+    headers['x-cones-dev-name'] = encodeURIComponent(localDevName());
+  }
+
+  try {
+    const response = await fetch(`${CLOUDFLARE_API_URL}/api/${name}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(input || {}),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.message || 'Ошибка сервера');
+      error.type = 'ENDPOINT_ERROR';
+      error.status = response.status;
+      error.parameters = { code: data.code };
+      throw error;
+    }
+    return data;
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw Object.assign(new Error('Сервер не ответил'), { type: 'TIMEOUT' });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Единая точка вызова: Cloudflare или Telegram Serverless. */
+export function remoteCall(name, input) {
+  return IS_CLOUDFLARE ? cloudflareCall(name, input) : serverlessCall(name, input);
 }
