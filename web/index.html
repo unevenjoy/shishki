@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070e0a" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Шишки — ним грибных эльфов. Сыграй с другом в Telegram." />
+    <title>Шишки</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body data-screen="home">
+    <div class="backdrop" aria-hidden="true">
+      <div class="moon"></div>
+      <div class="fog fog-a"></div>
+      <div class="fog fog-b"></div>
+      <svg class="treeline" id="treeline" viewBox="0 0 400 220" preserveAspectRatio="none"></svg>
+      <div class="spores" id="spores"></div>
+      <div class="vignette"></div>
+    </div>
+
+    <div class="app">
+      <header class="topbar">
+        <button class="icon-btn" id="back" type="button" aria-label="Назад" hidden>‹</button>
+        <div class="brand">шишки</div>
+        <div class="net" id="net" aria-label="Связь"><span class="net-dot"></span></div>
+      </header>
+
+      <main class="main">
+        <!-- ── Дом ─────────────────────────────────────────────── -->
+        <section class="screen screen-home is-active" id="screen-home">
+          <div class="hero">
+            <div class="hero-art" id="hero-art"></div>
+            <p class="eyebrow">сказка тёмного леса</p>
+            <h1 class="title">Шишки</h1>
+            <p class="lede">
+              Ним грибных эльфов.<br />
+              Пять рядов по пять. Последняя шишка — не твоя.
+            </p>
+          </div>
+
+          <div class="menu">
+            <button class="btn btn-primary" type="button" data-action="friend" data-static-hide>
+              <span class="btn-mark">✦</span> Позвать друга
+            </button>
+            <button class="btn" type="button" data-action="quick" data-static-hide>
+              <span class="btn-mark">⟳</span> Случайный соперник
+            </button>
+            <button class="btn btn-plain" type="button" data-action="code" data-static-hide>
+              Ввести код стола
+            </button>
+
+            <div class="divider" data-static-hide><span>или одному</span></div>
+
+            <div class="btn-row">
+              <button class="btn btn-ghost" type="button" data-action="bot">С эльфом</button>
+              <button class="btn btn-ghost" type="button" data-action="hotseat" data-static-hide>На двоих</button>
+            </div>
+
+            <p class="static-note" id="static-note" hidden>
+              Пока только с эльфом · онлайн-столы скоро
+            </p>
+          </div>
+
+          <details class="rules">
+            <summary>Правила</summary>
+            <p>
+              На поле пять рядов по пять шишек. Игроки по очереди берут любое количество
+              шишек из одного горизонтального ряда — можно с краю, можно вразбивку.
+            </p>
+            <p>
+              Последнюю шишку брать нельзя. Кому она останется — тот идёт за дровами.
+            </p>
+          </details>
+
+          <p class="colophon">по книге «Сказки тёмного леса»</p>
+        </section>
+
+        <!-- ── Ожидание ────────────────────────────────────────── -->
+        <section class="screen screen-waiting" id="screen-waiting">
+          <div class="wait-card">
+            <div class="wait-anim" id="wait-anim" aria-hidden="true"></div>
+            <p class="eyebrow" id="wait-eyebrow">стол накрыт</p>
+            <h2 class="wait-title" id="wait-title">Ждём соперника</h2>
+            <div class="code" id="wait-code">····</div>
+            <p class="wait-hint" id="wait-hint">
+              Отправь другу ссылку — он сядет напротив.
+            </p>
+
+            <div class="wait-actions" id="wait-actions">
+              <button class="btn btn-primary" type="button" id="share-btn">Позвать друга</button>
+              <button class="btn btn-quiet" type="button" id="copy-btn">Скопировать код</button>
+            </div>
+
+            <button class="btn btn-text" type="button" id="cancel-wait">Отменить</button>
+          </div>
+        </section>
+
+        <!-- ── Игра ────────────────────────────────────────────── -->
+        <section class="screen screen-game" id="screen-game">
+          <div class="scoreboard">
+            <div class="player" id="player-0">
+              <div class="avatar" data-avatar>?</div>
+              <div class="player-meta">
+                <div class="player-name" data-name>Игрок</div>
+                <div class="player-score"><b data-score>0</b> <span data-score-label>шишек</span></div>
+              </div>
+            </div>
+
+            <div class="turn-token" id="turn-token" aria-hidden="true"></div>
+
+            <div class="player player-right" id="player-1">
+              <div class="avatar" data-avatar>?</div>
+              <div class="player-meta">
+                <div class="player-name" data-name>Соперник</div>
+                <div class="player-score"><b data-score>0</b> <span data-score-label>шишек</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="board" id="board" aria-label="Поле: пять рядов по пять шишек"></div>
+
+          <div class="hint-line">
+            <span class="hint" id="hint">Твой ход</span>
+            <span class="hint-count" id="hint-count"></span>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary btn-commit" type="button" id="commit" disabled>
+              Выбери шишки
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ── Результат ─────────────────────────────────────────── -->
+    <div class="overlay" id="result" hidden>
+      <div class="panel result-panel" role="dialog" aria-modal="true">
+        <div class="result-art" id="result-art" aria-hidden="true"></div>
+        <p class="eyebrow" id="result-eyebrow">партия окончена</p>
+        <h2 class="panel-title" id="result-title">Победа!</h2>
+        <p class="panel-text" id="result-text">Проигравший идёт за дровами.</p>
+        <p class="result-score" id="result-score"></p>
+        <div class="panel-actions">
+          <button class="btn btn-primary" type="button" id="rematch">Ещё раз</button>
+          <button class="btn btn-quiet" type="button" id="to-home">К столам</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Код стола ─────────────────────────────────────────── -->
+    <div class="overlay" id="code-modal" hidden>
+      <div class="panel" role="dialog" aria-modal="true">
+        <p class="eyebrow">код стола</p>
+        <h2 class="panel-title">За стол</h2>
+        <p class="panel-text">Попроси у друга четыре буквы с его экрана.</p>
+        <input
+          class="code-input"
+          id="code-input"
+          type="text"
+          inputmode="text"
+          autocapitalize="characters"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="4"
+          placeholder="ABCD"
+          aria-label="Код стола"
+        />
+        <div class="panel-actions">
+          <button class="btn btn-primary" type="button" id="code-ok">Сесть за стол</button>
+          <button class="btn btn-quiet" type="button" id="code-cancel">Отмена</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="net-banner" id="net-banner" hidden>Восстанавливаем связь с лесом…</div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

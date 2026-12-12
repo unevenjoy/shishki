@@ -1,0 +1,29 @@
+{
+  "name": "cones-tg",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Шишки — «Ним» грибных эльфов как Telegram Mini App с игрой вдвоём",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "bot": "node server/bot.js",
+    "setup:bot": "node server/bot.js --setup",
+    "test": "node --test test/",
+    "sync:game": "node scripts/sync-game.mjs",
+    "deploy:serverless": "npm run sync:game && tgcloud push",
+    "serverless:login": "tgcloud login",
+    "serverless:migrate": "tgcloud migrate",
+    "serverless:status": "tgcloud status",
+    "deploy:pages": "bash scripts/deploy-pages.sh"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  }
+}

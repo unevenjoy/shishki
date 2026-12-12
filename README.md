@@ -1,0 +1,311 @@
+# 🌲 Шишки — Telegram Mini App
+
+«Шишки» — ним грибных эльфов из книги «Сказки тёмного леса». Пять рядов по пять
+шишек, за ход можно взять любое количество шишек из одного ряда, а кому останется
+последняя — тот идёт за дровами.
+
+Онлайн-версия для Telegram: можно позвать конкретного друга по ссылке, найти
+случайного соперника или сыграть одному. Есть три режима: **GitHub Pages**
+(пока соло с эльфом), **Telegram Serverless** (когда откроется доступ) и
+**свой Node.js-сервер с WebSocket**.
+
+| Дом | Партия | Финал |
+| --- | --- | --- |
+| <img src="docs/home.png" width="220" alt="Главный экран"> | <img src="docs/game.png" width="220" alt="Партия"> | <img src="docs/result.png" width="220" alt="Финал"> |
+
+## Что умеет
+
+- **Игра вдвоём через Telegram** — комната на двоих, приглашение ссылкой или
+  четырёхбуквенным кодом. Состояние считает сервер.
+- **Случайный соперник** — очередь подбора: кто первый освободился, тот и сядет.
+- **Реванш** — по согласию обоих, первый ход переходит другому.
+- **Одиночные режимы** — с эльфом (минимакс) и на одном устройстве.
+- **GitHub Pages** — статический деплой без бэкенда. На `*.github.io` клиент
+  сам прячет онлайн-кнопки и оставляет игру с эльфом.
+- **Три режима** — GitHub Pages, Telegram Serverless (HTTP endpoints + polling)
+  и WebSocket на своём сервере. Клиент переключается сам.
+- **Без VPS** — в Serverless-режиме Telegram хостит и фронтенд, и бэкенд, и
+  SQLite; ничего не нужно держать включённым.
+- **Проверка initData** — в Serverless её делает платформа, на своём сервере —
+  HMAC-подпись по алгоритму Telegram.
+- Тёмный лес, шишки, haptic-отклик и адаптив под маленькие экраны.
+
+## Правила
+
+На поле 5 рядов по 5 шишек. Игроки по очереди берут любое количество шишек из
+одного горизонтального ряда — хоть с краю, хоть вразбивку.
+
+Последнюю шишку брать нельзя: кто вынужден её взять — проиграл. Партия
+заканчивается, когда на поле остаётся одна шишка.
+
+## Быстрый старт локально
+
+```bash
+npm install
+npm start
+# → http://localhost:3000
+```
+
+Если `BOT_TOKEN` не задан, сервер сам включает гостевой режим: имя можно задать
+параметром `?name=Алиса`.
+
+Чтобы сыграть вдвоём, нужны **два разных профиля браузера** (обычное окно и
+инкогнито): личность гостя хранится в `localStorage`.
+
+1. Окно 1: `http://localhost:3000/?name=Алиса` → «Позвать друга».
+2. Окно 2: `http://localhost:3000/?name=Боб` → «Ввести код стола».
+3. Код — четыре буквы на экране первого окна.
+
+Локально можно проверить и **Serverless-ветку** — с эмулятором endpoints в
+памяти, без бота и деплоя:
+
+```
+http://localhost:3000/?transport=serverless&name=Алиса
+```
+
+Один и тот же клиентский код будет ходить не по WebSocket, а в `/api/*`; так
+удобно ловить ошибки до `push`.
+
+## GitHub Pages: соло-режим
+
+Пока Telegram Serverless в waitlist, сайт можно держать на GitHub Pages. На
+`*.github.io` клиент включает статический режим: остаётся «Сыграть с эльфом»,
+онлайн-кнопки скрыты, бэкенд не опрашивается. Когда приложение переедет на
+`tgcloud.ai`, тот же клиент сам включит многопользовательский режим — менять
+код не нужно.
+
+### Первый деплой
+
+```bash
+gh auth login -h github.com          # если токен истёк
+gh repo create shishki --public --source=. --remote=origin --push
+npm run deploy:pages
+```
+
+`deploy:pages` собирает ветку `gh-pages` из `web/`, настраивает источник Pages и
+печатает адрес:
+
+```
+https://<логин>.github.io/shishki/
+```
+
+Репозиторий должен быть публичным: на бесплатном плане Pages для приватных
+репозиториев недоступен. Если `gh` не смог включить Pages, сделайте это руками:
+**Settings → Pages → Deploy from a branch → `gh-pages` / (root)**.
+
+### Обновление
+
+```bash
+git add -A
+git commit -m "…"
+git push
+npm run deploy:pages
+```
+
+### Telegram
+
+В BotFather → `/newapp` укажите Web App URL, равный адресу Pages. Игра откроется
+в Telegram как обычный Mini App, но пока только с эльфом. Когда появится доступ
+к Serverless, поменяйте URL на `https://app<id>.tgcloud.ai/` — онлайн включится
+автоматически, по домену.
+
+Локально статический режим проверяется так:
+
+```
+http://localhost:3000/?static=1
+```
+
+## Деплой на Telegram Serverless (без VPS)
+
+Telegram Serverless принимает JavaScript-модули, сам хостит статику Mini App и
+даёт SQLite. Подходит для пошаговой игры: вместо WebSocket клиент вызывает
+endpoints и раз в 1,5 секунды забирает состояние.
+
+### 1. Бот и доступ
+
+1. В [@BotFather](https://t.me/botfather) создайте бота (`/newbot`).
+2. Откройте бота → **Serverless** → включите.
+3. Там же возьмите **CLI Access → Access token** вида `app123:secret...`.
+
+### 2. Логин и деплой
+
+```bash
+npm install
+npm run serverless:login     # npx tgcloud login — один раз
+npm run deploy:serverless    # синхронизирует правила и делает tgcloud push
+npm run serverless:migrate   # создаёт таблицы rooms и queue
+```
+
+`push` напечатает адрес приложения:
+
+```
+https://app<id>.tgcloud.ai/
+```
+
+Этот адрес и есть Mini App — ни домен, ни туннель, ни VPS не нужны.
+
+### 3. BotFather
+
+1. `/newapp` → выберите бота.
+2. **Web App URL** — адрес `https://app<id>.tgcloud.ai/` из шага 2.
+3. Short name — `cones` (или поменяйте `APP_SHORT_NAME` в
+   `tgcloud/lib/settings.js` и сделайте `push`).
+4. Иконка — можно загрузить `docs/bot-icon.png`.
+5. По желанию: `/setmenubutton` → тот же URL, чтобы игра открывалась с кнопки
+   в чате.
+
+Открывайте `https://t.me/<бот>/<app>` и зовите друга.
+
+### Как это работает
+
+```
+tgcloud/
+  schema.js            rooms + queue (SQLite)
+  lib/service.js       правила комнат, ходы, реванш, очередь
+  lib/repo.js          запросы к базе (Drizzle-подобный sdk/db)
+  lib/game.js          копия web/game.js (создаётся sync-game)
+  endpoints/           createRoom, joinRoom, quickMatch, move, getState, …
+  tasks/cleanup.js     уборка брошенных столов и очереди
+```
+
+- Клиент вызывает `Telegram.WebApp.Serverless.call('move', …)`; платформа сама
+  проверяет `initData` и передаёт пользователя в `ctx.initData.user`.
+- После действия клиент сразу получает свежий снимок стола, а в ожидании
+  соперника опрашивает `getState` каждые 1,5 секунды.
+- Ходы защищены optimistic concurrency: `revision` в `WHERE`, поэтому двойной
+  тап или два одновременных хода не применятся дважды.
+- В `tgcloud.jsonc` включена статика `web/` и cron-задача `cleanup`.
+- Пока вкладка скрыта, polling останавливается; при возврате — сразу
+  догоняет состояние.
+
+Ограничения Serverless-режима: нет мгновенного push-события (задержка до
+~1,5 с), нет presence — если соперник закрыл приложение, партия закроется
+задачей очистки (10 минут без ходов; ожидание стола — 30 минут). Всё это
+настраивается в `tgcloud/lib/service.js`.
+
+> После правок `web/game.js` запускайте `npm run deploy:serverless` — он
+> копирует правила в `tgcloud/lib/game.js`. Руками этот файл не редактируйте.
+
+## Свой сервер (WebSocket)
+
+Этот вариант остаётся для локальной разработки и для VPS: обмен мгновенный,
+есть переподключение за две минуты и «соперник потерял связь» в реальном
+времени.
+
+### 1. Бот
+
+`/newbot` → токен `123456789:AA...`.
+
+### 2. HTTPS-туннель (для локальной проверки)
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+Для постоянного хостинга — любой HTTPS с поддержкой WebSocket (VPS, Render,
+Fly.io, Docker).
+
+### 3. Настройки
+
+```bash
+cp .env.example .env
+```
+
+```env
+BOT_TOKEN=123456789:AA...
+PUBLIC_URL=https://random-words.trycloudflare.com
+BOT_USERNAME=my_cones_bot
+BOT_APP_NAME=cones
+DEV_MODE=0
+```
+
+### 4. Mini App в BotFather
+
+1. `/newapp` → бот → **Web App URL** = `PUBLIC_URL`.
+2. Short name — `cones`.
+3. Кнопка меню: `npm run setup:bot`.
+
+### 5. Запуск
+
+```bash
+npm start          # приложение и WebSocket
+npm run bot        # отдельный процесс: /start и приглашения
+```
+
+## Переменные окружения (серверный вариант)
+
+| Переменная | По умолчанию | Зачем |
+| --- | --- | --- |
+| `PORT` | `3000` | Порт HTTP-сервера |
+| `HOST` | `0.0.0.0` | Интерфейс прослушивания |
+| `BOT_TOKEN` | — | Токен бота; без него включается гостевой режим |
+| `BOT_USERNAME` | определяется через `getMe` | Имя бота без `@` для ссылок |
+| `BOT_APP_NAME` | — | Short name Mini App для ссылок `t.me/bot/app` |
+| `PUBLIC_URL` | — | Публичный HTTPS-адрес |
+| `DEV_MODE` | `1` без токена, иначе `0` | Разрешить вход без Telegram |
+| `RECONNECT_MS` | `120000` | Сколько ждать пропавшего игрока |
+| `ROOM_TTL_MS` | `3600000` | Сколько живёт завершённая комната |
+
+В Serverless-режиме эти переменные не нужны: доступ к Bot API и базе даёт
+платформа, а пользователя подтверждает `initData`.
+
+## Как устроено
+
+```
+web/                    Mini App без сборки
+  index.html            экраны
+  app.js                UI, ходы, одиночные режимы
+  transport.js          выбор Serverless / WebSocket / static, polling
+  transport-mode.js     определение режима по домену
+  game.js               правила и минимакс-бот (общие с сервером)
+  art.js                SVG-шишки, ветка, лес
+tgcloud/                Telegram Serverless: endpoints, SQLite, задачи
+server/                 Node.js: WebSocket-сервер и dev-эмулятор Serverless
+test/                   правила, комнаты, транспорты, подпись Telegram
+```
+
+Сервер — единственный источник правды: проверяет очередь хода, ряд, уже
+забранные шишки и запрет последней. Клиент только рисует состояние.
+
+Serverless-endpoints: `createRoom`, `joinRoom`, `quickMatch`, `cancelQuick`,
+`move`, `rematch`, `leaveRoom`, `getState`, `getConfig`.
+
+WebSocket-протокол: `hello`, `create`, `join`, `quick`, `cancel_quick`, `move`,
+`rematch`, `leave` → `hello`, `state`, `queued`, `room_closed`, `left`, `error`.
+
+## Тесты
+
+```bash
+npm test
+```
+
+38 тестов: правила мизерного нима, режимы транспорта, бот, комнаты и очередь на двух реализациях
+репозитория, optimistic concurrency, Serverless-очистка, полная партия двух
+WebSocket-клиентов и проверка подписи initData.
+
+## Деплой через Docker (свой сервер)
+
+```bash
+docker build -t cones .
+docker run --rm -p 3000:3000 --env-file .env cones
+```
+
+Наружу нужен HTTPS и WebSocket. После смены адреса обновите `PUBLIC_URL` и Web
+App URL в BotFather.
+
+## Ограничения
+
+- Только 1×1, без зрителей и турниров.
+- Serverless: задержка обновления до ~1,5 с и нет presence — брошенные столы
+  закрываются по таймауту.
+- Серверный вариант: комнаты в памяти процесса, при перезапуске активные партии
+  пропадают.
+- Гостевой режим небезопасен по своей природе: не включайте его в проде
+  (`DEV_MODE=0`).
+
+## Благодарности
+
+- Правила и тексты — Djonny, «Сказки тёмного леса».
+- Оригинальная браузерная игра — [peter-volkov/cones](https://github.com/peter-volkov/cones).
+- Графика в этом проекте нарисована заново в SVG, иллюстрации оригинала не
+  используются.
