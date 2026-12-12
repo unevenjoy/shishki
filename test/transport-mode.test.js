@@ -3,10 +3,24 @@ import assert from 'node:assert/strict';
 
 import { detectTransport } from '../web/transport-mode.js';
 
-test('GitHub Pages всегда статичен', () => {
+test('GitHub Pages: статика или Cloudflare API', () => {
   assert.equal(detectTransport('unevenjoy.github.io', ''), 'static');
-  assert.equal(detectTransport('unevenjoy.github.io', '?transport=serverless'), 'static');
-  assert.equal(detectTransport('pages.github.io', '?transport=ws'), 'static');
+  assert.equal(
+    detectTransport('unevenjoy.github.io', '', { cloudflareUrl: 'https://api.example.workers.dev' }),
+    'cloudflare',
+  );
+  assert.equal(
+    detectTransport('unevenjoy.github.io', '?static=1', {
+      cloudflareUrl: 'https://api.example.workers.dev',
+    }),
+    'static',
+  );
+  assert.equal(detectTransport('pages.github.io', '?transport=cloudflare'), 'cloudflare');
+});
+
+test('Cloudflare можно включить принудительно', () => {
+  assert.equal(detectTransport('localhost', '?transport=cloudflare'), 'cloudflare');
+  assert.equal(detectTransport('example.com', '?transport=cloudflare'), 'cloudflare');
 });
 
 test('tgcloud.ai — Telegram Serverless', () => {

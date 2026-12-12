@@ -6,6 +6,7 @@ import {
   roomUpdateValues,
   rowToQueue,
   rowToRoom,
+  toMillis,
 } from '../tgcloud/lib/room-record.js';
 
 function sampleRoom() {
@@ -65,6 +66,12 @@ test('update не теряет второго игрока и не трогае�
   assert.equal('createdAt' in values, false);
   assert.equal('closeReason' in values, false);
   assert.equal('p0Id' in values, false);
+});
+
+test('время читается и в секундах, и в миллисекундах', () => {
+  assert.equal(toMillis(1_700_000_000), 1_700_000_000_000);
+  assert.equal(toMillis(1_700_000_000_000), 1_700_000_000_000);
+  assert.equal(toMillis(new Date(1_700_000_000_000)), 1_700_000_000_000);
 });
 
 test('очередь читается из строки', () => {

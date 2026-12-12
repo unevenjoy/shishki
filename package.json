@@ -18,12 +18,20 @@
     "serverless:login": "tgcloud login",
     "serverless:migrate": "tgcloud migrate",
     "serverless:status": "tgcloud status",
-    "deploy:pages": "bash scripts/deploy-pages.sh"
+    "deploy:pages": "bash scripts/deploy-pages.sh",
+    "worker:login": "node scripts/wrangler.mjs login",
+    "worker:dev": "node scripts/wrangler.mjs dev --config worker/wrangler.jsonc --local --port 8787",
+    "worker:d1:create": "node scripts/wrangler.mjs d1 create shishki",
+    "worker:migrate:local": "node scripts/wrangler.mjs d1 migrations apply shishki --config worker/wrangler.jsonc --local",
+    "worker:migrate:remote": "node scripts/wrangler.mjs d1 migrations apply shishki --config worker/wrangler.jsonc --remote",
+    "worker:deploy": "node scripts/wrangler.mjs deploy --config worker/wrangler.jsonc",
+    "worker:secret": "node scripts/wrangler.mjs secret put BOT_TOKEN --config worker/wrangler.jsonc"
   },
   "dependencies": {
     "ws": "^8.23.2"
   },
   "devDependencies": {
-    "@tgcloud/cli": "^0.3.0"
+    "@tgcloud/cli": "^0.3.0",
+    "wrangler": "^4.173.1"
   }
 }

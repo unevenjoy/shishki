@@ -5,9 +5,10 @@
 последняя — тот идёт за дровами.
 
 Онлайн-версия для Telegram: можно позвать конкретного друга по ссылке, найти
-случайного соперника или сыграть одному. Есть три режима: **GitHub Pages**
-(пока соло с эльфом), **Telegram Serverless** (когда откроется доступ) и
-**свой Node.js-сервер с WebSocket**.
+случайного соперника или сыграть одному. Режимов четыре: **GitHub Pages**
+(соло), **Cloudflare Workers** (временный онлайн, пока Serverless в waitlist),
+**Telegram Serverless** (когда откроется доступ) и **свой Node.js-сервер с
+WebSocket**.
 
 | Дом | Партия | Финал |
 | --- | --- | --- |
@@ -23,14 +24,15 @@
   ход разыгрывается случайно, так что эльф тоже может начать.
 - **Счёт по победам** — карточки показывают, сколько партий каждый выиграл в
   серии; реванш сохраняет счёт.
-- **GitHub Pages** — статический деплой без бэкенда. На `*.github.io` клиент
-  сам прячет онлайн-кнопки и оставляет игру с эльфом.
-- **Три режима** — GitHub Pages, Telegram Serverless (HTTP endpoints + polling)
-  и WebSocket на своём сервере. Клиент переключается сам.
-- **Без VPS** — в Serverless-режиме Telegram хостит и фронтенд, и бэкенд, и
-  SQLite; ничего не нужно держать включённым.
-- **Проверка initData** — в Serverless её делает платформа, на своём сервере —
-  HMAC-подпись по алгоритму Telegram.
+- **GitHub Pages** — статический деплой без бэкенда. Без API клиент сам прячет
+  онлайн-кнопки и оставляет игру с эльфом.
+- **Временный онлайн на Cloudflare Workers** — те же endpoints и снимки стола,
+  что у Serverless, только D1 вместо его SQLite. Сайт остаётся на Pages.
+- **Четыре режима** — GitHub Pages, Cloudflare, Telegram Serverless (HTTP
+  endpoints + polling) и WebSocket на своём сервере.
+- **Без VPS** — и Serverless, и Cloudflare-вариант не требуют своего сервера.
+- **Проверка initData** — в Serverless её делает платформа, в Cloudflare Worker
+  и на своём сервере — HMAC-подпись по алгоритму Telegram.
 - Тёмный лес, шишки, haptic-отклик и адаптив под маленькие экраны.
 
 ## Правила
@@ -71,11 +73,10 @@ http://localhost:3000/?transport=serverless&name=Алиса
 
 ## GitHub Pages: соло-режим
 
-Пока Telegram Serverless в waitlist, сайт можно держать на GitHub Pages. На
-`*.github.io` клиент включает статический режим: остаётся «Сыграть с эльфом»,
-онлайн-кнопки скрыты, бэкенд не опрашивается. Когда приложение переедет на
-`tgcloud.ai`, тот же клиент сам включит многопользовательский режим — менять
-код не нужно.
+Сайт живёт на GitHub Pages. Пока в `web/config.js` не указан адрес Cloudflare
+Worker, клиент на `*.github.io` включает статический режим: остаётся «Сыграть с
+эльфом», онлайн-кнопки скрыты, бэкенд не опрашивается. После подключения Worker
+те же страницы включают мультиплеер.
 
 **Живой сайт:** https://unevenjoy.github.io/shishki/  
 **Репозиторий:** https://github.com/unevenjoy/shishki
@@ -120,6 +121,96 @@ npm run deploy:pages
 ```
 http://localhost:3000/?static=1
 ```
+
+## Временный онлайн: Cloudflare Workers
+
+Пока Telegram Serverless в waitlist, мультиплеер работает на Cloudflare Worker
+с базой D1. Сайт остаётся статикой на GitHub Pages, Worker отвечает на те же
+endpoints, что Serverless, и клиент так же раз в 1,5 секунды забирает `getState`.
+
+```
+GitHub Pages (web/) ──fetch──> Worker /api/<endpoint> ──> tgcloud/lib/service.js
+                                      │
+                                      └── D1: rooms + queue
+```
+
+- **Один и тот же код игры**: `tgcloud/lib/service.js`, `game.js` и
+  `room-record.js` используются и Worker'ом, и будущим Serverless.
+- **Те же endpoints и снимки**: `createRoom`, `joinRoom`, `quickMatch`,
+  `cancelQuick`, `move`, `rematch`, `leaveRoom`, `getState`, `getConfig`.
+- **Та же авторизация по смыслу**: Worker проверяет подпись `initData` с
+  `BOT_TOKEN`; на Serverless это делает платформа.
+- **Те же приглашения**: deep link `t.me/<бот>/<app>?startapp=room_CODE`.
+  Кнопка «Позвать друга» использует `Telegram.WebApp.openTelegramLink`, чтобы
+  отправить ссылку в выбранный чат.
+- **Тот же polling**: 1,5 секунды; брошенные столы закрывает cron Worker'а.
+
+### Деплой Worker'а
+
+```bash
+npm run worker:login             # OAuth Cloudflare, один раз
+npm run worker:d1:create         # создаёт базу shishki, печатает database_id
+```
+
+Скопируйте `database_id` из вывода в `worker/wrangler.jsonc` (поле `database_id`).
+
+```bash
+npm run worker:migrate:remote    # таблицы rooms и queue
+npm run worker:secret            # вставьте BOT_TOKEN вашего бота
+npm run worker:deploy            # печатает https://shishki-api.<account>.workers.dev
+```
+
+В `worker/wrangler.jsonc` проверьте:
+
+- `BOT_USERNAME` — можно оставить пустым, Worker спросит `getMe`;
+- `APP_SHORT_NAME` — `cones`, если такое short name у Mini App;
+- `ALLOWED_ORIGINS` — там должен быть `https://<логин>.github.io`;
+- `DEV_MODE` — `0` для продакшена.
+
+Затем пропишите адрес Worker'а в `web/config.js`:
+
+```js
+export const CLOUDFLARE_API_URL = 'https://shishki-api.<account>.workers.dev';
+```
+
+и обновите Pages:
+
+```bash
+npm run deploy:pages
+```
+
+После этого на `https://unevenjoy.github.io/shishki/` появятся онлайн-кнопки.
+В BotFather → `/newapp` укажите **Web App URL = Pages-адрес**, short name
+`cones`. Приглашение открывает Pages как Mini App, откуда клиент идёт в Worker.
+
+### Локальная проверка Worker'а
+
+```bash
+cp worker/.dev.vars.example worker/.dev.vars   # DEV_MODE=1
+npm run worker:migrate:local
+npm run worker:dev                             # http://127.0.0.1:8787
+npm start                                      # http://localhost:3000
+```
+
+Откройте два профиля по адресу:
+
+```
+http://localhost:3000/?transport=cloudflare&api=http://127.0.0.1:8787&name=Алиса
+```
+
+`DEV_MODE=1` разрешает гостевые заголовки только для локальной разработки.
+В продакшене обязательно `DEV_MODE=0` и настоящий `BOT_TOKEN`.
+
+### Переход на Telegram Serverless
+
+Когда откроется доступ:
+
+1. Задеплойте `tgcloud/` как описано ниже.
+2. Поменяйте Web App URL в BotFather на `https://app<id>.tgcloud.ai/`.
+3. Клиент на домене `tgcloud.ai` сам выберет `Serverless.call` вместо Worker'а.
+
+Игра, экраны, endpoints и формат состояния не меняются. Worker можно оставить
+как резервный вариант или выключить.
 
 ## Деплой на Telegram Serverless (без VPS)
 
@@ -261,20 +352,24 @@ npm run bot        # отдельный процесс: /start и приглаш
 web/                    Mini App без сборки
   index.html            экраны
   app.js                UI, ходы, одиночные режимы
-  transport.js          выбор Serverless / WebSocket / static, polling
+  transport.js          выбор Cloudflare / Serverless / WebSocket / static
   transport-mode.js     определение режима по домену
+  config.js             адрес Cloudflare Worker (пусто — соло-режим)
   game.js               правила и минимакс-бот (общие с сервером)
   art.js                SVG-шишки, ветка, лес
-tgcloud/                Telegram Serverless: endpoints, SQLite, задачи
+tgcloud/                общая логика + Telegram Serverless: endpoints, SQLite
+worker/                 Cloudflare Worker: auth, D1-репозиторий, endpoints
 server/                 Node.js: WebSocket-сервер и dev-эмулятор Serverless
+scripts/                sync-game, deploy-pages, обёртка wrangler
 test/                   правила, комнаты, транспорты, подпись Telegram
 ```
 
 Сервер — единственный источник правды: проверяет очередь хода, ряд, уже
 забранные шишки и запрет последней. Клиент только рисует состояние.
 
-Serverless-endpoints: `createRoom`, `joinRoom`, `quickMatch`, `cancelQuick`,
-`move`, `rematch`, `leaveRoom`, `getState`, `getConfig`.
+Endpoints (общие для Cloudflare и Serverless): `createRoom`, `joinRoom`,
+`quickMatch`, `cancelQuick`, `move`, `rematch`, `leaveRoom`, `getState`,
+`getConfig`.
 
 WebSocket-протокол: `hello`, `create`, `join`, `quick`, `cancel_quick`, `move`,
 `rematch`, `leave` → `hello`, `state`, `queued`, `room_closed`, `left`, `error`.
@@ -285,9 +380,10 @@ WebSocket-протокол: `hello`, `create`, `join`, `quick`, `cancel_quick`, 
 npm test
 ```
 
-38 тестов: правила шишек, режимы транспорта, бот, комнаты и очередь на двух реализациях
-репозитория, optimistic concurrency, Serverless-очистка, полная партия двух
-WebSocket-клиентов и проверка подписи initData.
+43 теста: правила шишек, режимы транспорта, бот, комнаты и очередь на трёх
+реализациях репозитория (память, Serverless SQLite, D1), optimistic concurrency,
+очистка, полная партия двух WebSocket-клиентов, подпись initData в Node и в
+Cloudflare Worker.
 
 ## Деплой через Docker (свой сервер)
 

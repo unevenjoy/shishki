@@ -5,3 +5,10 @@ node_modules/
 .DS_Store
 tmp/
 .tgcloud/
+.wrangler/
+worker/.wrangler/
+.dev.vars
+worker/.dev.vars
+.wrangler-home/
+.wrangler-config/
+.wrangler-cache/

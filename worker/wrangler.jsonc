@@ -1,0 +1,24 @@
+{
+  // Локальная разработка: npx wrangler dev --config worker/wrangler.jsonc --local
+  // Деплой: замените database_id на id из `npx wrangler d1 create shishki`.
+  "name": "shishki-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    "APP_SHORT_NAME": "cones",
+    "BOT_USERNAME": "",
+    "DEV_MODE": "0",
+    "ALLOWED_ORIGINS": "https://unevenjoy.github.io,http://localhost:3000,http://127.0.0.1:3000"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shishki",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  }
+}

@@ -1,6 +1,6 @@
 import { applyMove, botChooseMove, createInitialState, totalCones, validateMove } from './game.js';
 import { mountArt } from './art.js';
-import { IS_SERVERLESS, IS_STATIC, installDevServerless, serverlessCall } from './transport.js';
+import { IS_REMOTE, IS_STATIC, installDevServerless, remoteCall } from './transport.js';
 
 const tg = window.Telegram?.WebApp ?? null;
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -126,13 +126,13 @@ function applyStaticHome() {
   if (note) note.hidden = false;
 }
 
-function bootServerless() {
+function bootRemote() {
   store.ready = true;
   store.hadConnection = true;
   store.config = { ...store.config, devMode: false };
   setNet('online');
 
-  serverlessCall('getConfig', {})
+  remoteCall('getConfig', {})
     .then((config) => {
       if (config && typeof config === 'object') {
         store.config = { ...store.config, ...config };
@@ -146,16 +146,16 @@ function bootServerless() {
   if (startCode) {
     joinRoom(startCode);
   } else {
-    restoreServerless();
+    restoreRemote();
   }
 }
 
-async function restoreServerless() {
+async function restoreRemote() {
   try {
-    const result = await serverlessCall('getState', {});
-    handleServerlessResult({ t: 'getState' }, result);
+    const result = await remoteCall('getState', {});
+    handleRemoteResult({ t: 'getState' }, result);
   } catch (error) {
-    handleServerlessError({ t: 'getState' }, error);
+    handleRemoteError({ t: 'getState' }, error);
   }
 }
 
@@ -223,7 +223,7 @@ function scheduleReconnect() {
 
 function send(payload) {
   if (IS_STATIC) return false;
-  if (IS_SERVERLESS) return sendServerless(payload);
+  if (IS_REMOTE) return sendRemote(payload);
   if (!store.ws || store.ws.readyState !== WebSocket.OPEN) {
     toast('Связь с лесом потеряна…');
     return false;
@@ -242,7 +242,7 @@ const SERVERLESS_ENDPOINTS = {
   leave: 'leaveRoom',
 };
 
-function sendServerless(payload) {
+function sendRemote(payload) {
   const endpoint = SERVERLESS_ENDPOINTS[payload.t];
   if (!endpoint) return false;
 
@@ -252,13 +252,13 @@ function sendServerless(payload) {
     input.code = store.roomCode || '';
   }
 
-  serverlessCall(endpoint, input)
-    .then((result) => handleServerlessResult(payload, result))
-    .catch((error) => handleServerlessError(payload, error));
+  remoteCall(endpoint, input)
+    .then((result) => handleRemoteResult(payload, result))
+    .catch((error) => handleRemoteError(payload, error));
   return true;
 }
 
-function handleServerlessResult(payload, result) {
+function handleRemoteResult(payload, result) {
   setNet('online');
   if (payload.t === 'move') {
     store.pending = false;
@@ -288,7 +288,7 @@ function handleServerlessResult(payload, result) {
   }
 }
 
-function handleServerlessError(payload, error) {
+function handleRemoteError(payload, error) {
   if (payload.t === 'move') {
     store.pending = false;
     clearTimeout(store.moveTimer);
@@ -305,7 +305,7 @@ function handleServerlessError(payload, error) {
   if (code === 'stale') {
     toast(message);
     setNet('online');
-    pollServerless();
+    pollRemote();
     return;
   }
   if (code === 'timeout' || error?.type === 'UNAVAILABLE') {
@@ -326,8 +326,8 @@ let pollBusy = false;
 let pollFailures = 0;
 
 function startPolling() {
-  if (!IS_SERVERLESS || pollTimer) return;
-  pollTimer = setInterval(pollServerless, 1500);
+  if (!IS_REMOTE || pollTimer) return;
+  pollTimer = setInterval(pollRemote, 1500);
 }
 
 function stopPolling() {
@@ -335,14 +335,14 @@ function stopPolling() {
   pollTimer = null;
 }
 
-async function pollServerless() {
-  if (!IS_SERVERLESS || pollBusy || document.hidden) return;
+async function pollRemote() {
+  if (!IS_REMOTE || pollBusy || document.hidden) return;
   if (store.local || (!store.room && !store.queued)) return;
 
   pollBusy = true;
   try {
     const code = store.roomCode || '';
-    const result = await serverlessCall('getState', code ? { code } : {});
+    const result = await remoteCall('getState', code ? { code } : {});
     pollFailures = 0;
     setNet('online');
     if (!result || typeof result !== 'object') return;
@@ -795,7 +795,7 @@ function commitMove() {
 }
 
 function armMoveTimeout() {
-  if (IS_SERVERLESS) return;
+  if (IS_REMOTE) return;
   clearTimeout(store.moveTimer);
   store.moveTimer = setTimeout(() => {
     if (!store.pending) return;
@@ -1163,6 +1163,18 @@ async function shareInvite() {
   const link = inviteLink(code);
   const text = `Сыграем в «Шишки»? Стол ${code}. Последняя шишка — проигрыш.`;
 
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+
+  // Внутри Telegram — нативный выбор чата через WebApp API.
+  if (tg?.initData && link.includes('t.me/')) {
+    try {
+      tg.openTelegramLink(shareUrl);
+      return;
+    } catch {
+      // ниже попробуем системный share
+    }
+  }
+
   if (navigator.share) {
     try {
       await navigator.share({ title: 'Шишки', text, url: link });
@@ -1174,9 +1186,7 @@ async function shareInvite() {
 
   if (tg && link.includes('t.me/')) {
     try {
-      tg.openTelegramLink(
-        `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`,
-      );
+      tg.openTelegramLink(shareUrl);
       return;
     } catch {
       // ниже скопируем
@@ -1259,10 +1269,10 @@ function bindUI() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (IS_STATIC) return;
-    if (IS_SERVERLESS) {
+    if (IS_REMOTE) {
       if (store.screen !== 'home') {
         startPolling();
-        pollServerless();
+        pollRemote();
       }
       return;
     }
@@ -1367,8 +1377,8 @@ installDevServerless();
 
 if (IS_STATIC) {
   bootStatic();
-} else if (IS_SERVERLESS) {
-  bootServerless();
+} else if (IS_REMOTE) {
+  bootRemote();
 } else {
   fetchConfig();
   store.pendingStart = readStartCode();

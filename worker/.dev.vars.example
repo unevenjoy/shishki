@@ -1,0 +1,5 @@
+DEV_MODE=1
+BOT_USERNAME=shishki_test_bot
+APP_SHORT_NAME=cones
+# Для проверки настоящей подписи initData; в DEV_MODE=1 не обязателен.
+BOT_TOKEN=

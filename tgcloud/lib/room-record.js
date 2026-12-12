@@ -1,7 +1,11 @@
 /** Преобразование между объектом комнаты и строкой SQLite. Чистые функции. */
 
 export function toMillis(value) {
-  return value instanceof Date ? value.getTime() : Number(value) * 1000;
+  if (value instanceof Date) return value.getTime();
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  // Serverless хранит секунды, D1 — миллисекунды.
+  return number > 1e12 ? number : number * 1000;
 }
 
 export function rowToRoom(row) {
