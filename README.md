@@ -126,6 +126,15 @@ http://localhost:3000/?static=1
 
 ## Временный онлайн: Cloudflare Workers
 
+Сейчас этот вариант уже задеплоен:
+
+- **API:** https://shishki-api.unevenjoy.workers.dev
+- **Бот:** [@elvencones_bot](https://t.me/elvencones_bot), short name `cones`
+- **Mini App:** https://unevenjoy.github.io/shishki/
+
+Открывайте `https://t.me/elvencones_bot/cones` в Telegram — там доступны
+онлайн-столы. Обычная веб-страница без Telegram показывает соло-режим.
+
 Пока Telegram Serverless в waitlist, мультиплеер работает на Cloudflare Worker
 с базой D1. Сайт остаётся статикой на GitHub Pages, Worker отвечает на те же
 endpoints, что Serverless, и клиент так же раз в 1,5 секунды забирает `getState`.
@@ -160,6 +169,7 @@ npm run worker:d1:create         # создаёт базу shishki, печата
 npm run worker:migrate:remote    # таблицы rooms и queue
 npm run worker:secret            # вставьте BOT_TOKEN вашего бота
 npm run worker:deploy            # печатает https://shishki-api.<account>.workers.dev
+npm run worker:tail              # логи Worker'а: ошибки, запросы, initData
 ```
 
 В `worker/wrangler.jsonc` проверьте:

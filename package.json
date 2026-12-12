@@ -25,7 +25,8 @@
     "worker:migrate:local": "node scripts/wrangler.mjs d1 migrations apply shishki --config worker/wrangler.jsonc --local",
     "worker:migrate:remote": "node scripts/wrangler.mjs d1 migrations apply shishki --config worker/wrangler.jsonc --remote",
     "worker:deploy": "node scripts/wrangler.mjs deploy --config worker/wrangler.jsonc",
-    "worker:secret": "node scripts/wrangler.mjs secret put BOT_TOKEN --config worker/wrangler.jsonc"
+    "worker:secret": "node scripts/wrangler.mjs secret put BOT_TOKEN --config worker/wrangler.jsonc",
+    "worker:tail": "node scripts/wrangler.mjs tail shishki-api --config worker/wrangler.jsonc"
   },
   "dependencies": {
     "ws": "^8.23.2"
