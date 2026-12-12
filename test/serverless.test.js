@@ -72,6 +72,8 @@ test('Serverless: ходы, запрет последней шишки и поб
   assert.equal(view.status, 'finished');
   assert.equal(totalCones(view.rows), 1);
   assert.ok(view.winner === 0 || view.winner === 1);
+  const series = view.winner === 0 ? [1, 0] : [0, 1];
+  assert.deepEqual(view.wins, series);
 
   // Второй соглашается на реванш — поле очищается, ход переходит другому.
   const one = await rematch(repo, ALICE, code);
@@ -82,6 +84,7 @@ test('Serverless: ходы, запрет последней шишки и поб
   assert.equal(two.room.moveCount, 0);
   assert.equal(two.room.turn, 1);
   assert.deepEqual(two.room.taken, [0, 0]);
+  assert.deepEqual(two.room.wins, series);
 });
 
 test('Serverless: одновременные ходы не применяются дважды', async () => {

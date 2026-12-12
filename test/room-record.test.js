@@ -22,6 +22,7 @@ function sampleRoom() {
     turn: 1,
     winner: null,
     taken: [1, 0],
+    wins: [2, 1],
     lastMove: { player: 0, row: 0, count: 1, indexes: [0] },
     moveCount: 1,
     round: 0,
@@ -46,6 +47,7 @@ test('комната переживает запись в строку и обр
   assert.equal(row.p1Photo, 'https://t.me/i/userpic/320/bob.jpg');
   assert.deepEqual(row.rematch0, true);
   assert.deepEqual(row.rematch1, false);
+  assert.deepEqual(row.wins, [2, 1]);
   assert.ok(row.createdAt instanceof Date);
   assert.equal(row.createdAt.getTime(), room.createdAt);
 
@@ -58,6 +60,7 @@ test('update не теряет второго игрока и не трогае�
   assert.equal(values.p1Name, 'Боб');
   assert.equal(values.revision, 1);
   assert.equal(values.rows.length, 5);
+  assert.deepEqual(values.wins, [2, 1]);
   assert.ok(values.updatedAt instanceof Date);
   assert.equal('createdAt' in values, false);
   assert.equal('closeReason' in values, false);

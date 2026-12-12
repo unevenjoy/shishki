@@ -74,9 +74,12 @@ test('ходы: очередь, ошибки и мизерный финал', ()
   assert.ok(winner === 0 || winner === 1);
   assert.equal(lastState(alice).status, 'finished');
   assert.equal(lastState(bob).winner, winner);
+  assert.deepEqual(room.wins, winner === 0 ? [1, 0] : [0, 1]);
+  assert.deepEqual(lastState(alice).wins, room.wins);
 
   // Реванш: нужно согласие обоих, первый ход переходит другому.
   const finishedTurn = room.round;
+  const seriesWins = room.wins.slice();
   assert.equal(hub.rematch('a').ok, true);
   assert.equal(room.game.status, 'finished');
   assert.equal(hub.rematch('b').ok, true);
@@ -84,6 +87,7 @@ test('ходы: очередь, ошибки и мизерный финал', ()
   assert.equal(room.round, finishedTurn + 1);
   assert.equal(room.game.turn, 1);
   assert.equal(room.game.taken[0], 0);
+  assert.deepEqual(room.wins, seriesWins);
   hub.dispose();
 });
 

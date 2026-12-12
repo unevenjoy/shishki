@@ -123,6 +123,7 @@ export class Hub {
     room.rematch = [false, false];
     this.touch(room);
     if (room.game.status === 'finished') {
+      room.wins[room.game.winner] += 1;
       this.scheduleTtl(room);
     }
     this.broadcast(room);
@@ -226,6 +227,7 @@ export class Hub {
       code,
       players: [this.makePlayer(firstUser), null],
       game: createInitialState(0),
+      wins: [0, 0],
       rematch: [false, false],
       round: 0,
       createdAt: Date.now(),
@@ -272,6 +274,7 @@ export class Hub {
       lastMove: room.game.lastMove,
       winner: room.game.winner,
       moveCount: room.game.moveCount,
+      wins: room.wins.slice(),
       rematch: room.rematch.slice(),
       round: room.round,
     };

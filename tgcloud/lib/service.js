@@ -99,6 +99,7 @@ export function snapshot(room, viewerId) {
     rows: room.rows,
     turn: room.turn,
     taken: room.taken,
+    wins: (room.wins || [0, 0]).slice(),
     lastMove: room.lastMove,
     winner: room.winner,
     moveCount: room.moveCount,
@@ -117,6 +118,7 @@ function makeRoom(p0, p1, status) {
     turn: state.turn,
     winner: null,
     taken: state.taken,
+    wins: [0, 0],
     lastMove: null,
     moveCount: 0,
     round: 0,
@@ -241,6 +243,8 @@ export async function move(repo, user, input = {}) {
   if (!check.ok) throw new ServiceError(check.error);
 
   const next = applyMove(state, input.row, check.indexes);
+  const wins = (room.wins || [0, 0]).slice();
+  if (next.status === 'finished') wins[next.winner] += 1;
   const updated = {
     ...room,
     rows: next.rows,
@@ -248,6 +252,7 @@ export async function move(repo, user, input = {}) {
     status: next.status,
     winner: next.winner,
     taken: next.taken,
+    wins,
     lastMove: next.lastMove,
     moveCount: next.moveCount,
     rematch: [false, false],

@@ -10,6 +10,7 @@ export const rooms = table(
     turn: integer('turn').notNull().default(0),
     winner: integer('winner'),
     taken: json('taken').notNull(),
+    wins: json('wins').notNull().default([0, 0]),
     lastMove: json('last_move'),
     moveCount: integer('move_count').notNull().default(0),
     round: integer('round').notNull().default(0),

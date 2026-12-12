@@ -147,6 +147,7 @@ test('WebSocket: двое играют партию до конца', async () =
     assert.equal(view.status, 'finished');
     assert.equal(totalCones(view.rows), 1);
     assert.ok(view.winner === 0 || view.winner === 1);
+    assert.equal(view.wins[view.winner], 1);
     assert.ok(view.rematch.length === 2);
   } finally {
     alice.close();
