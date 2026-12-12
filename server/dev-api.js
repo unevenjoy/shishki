@@ -26,7 +26,7 @@ const ROUTES = {
   rematch: (user, input) => rematch(repo, user, input.code),
   leaveRoom: (user) => leave(repo, user),
   getState: (user, input) => getState(repo, user, input),
-  getConfig: async () => ({ botUsername: null, botAppName: 'cones', serverless: true }),
+  getConfig: async () => ({ botUsername: null, botAppName: 'app', serverless: true }),
 };
 
 function readJson(request, limit = 32 * 1024) {

@@ -81,7 +81,7 @@ Worker, клиент на `*.github.io` включает статический 
 **Живой сайт:** https://unevenjoy.github.io/shishki/  
 **Репозиторий:** https://github.com/unevenjoy/shishki  
 **Игровой API:** https://shishki-api.unevenjoy.workers.dev  
-**Бот:** [@elvencones_bot](https://t.me/elvencones_bot) (short name `cones`)
+**Бот:** [@elvencones_bot](https://t.me/elvencones_bot) (short name `app`)
 
 ### Первый деплой
 
@@ -129,10 +129,10 @@ http://localhost:3000/?static=1
 Сейчас этот вариант уже задеплоен:
 
 - **API:** https://shishki-api.unevenjoy.workers.dev
-- **Бот:** [@elvencones_bot](https://t.me/elvencones_bot), short name `cones`
+- **Бот:** [@elvencones_bot](https://t.me/elvencones_bot), short name `app`
 - **Mini App:** https://unevenjoy.github.io/shishki/
 
-Открывайте `https://t.me/elvencones_bot/cones` в Telegram — там доступны
+Открывайте `https://t.me/elvencones_bot/app` в Telegram — там доступны
 онлайн-столы. Обычная веб-страница без Telegram показывает соло-режим.
 
 Пока Telegram Serverless в waitlist, мультиплеер работает на Cloudflare Worker
@@ -175,7 +175,7 @@ npm run worker:tail              # логи Worker'а: ошибки, запро�
 В `worker/wrangler.jsonc` проверьте:
 
 - `BOT_USERNAME` — можно оставить пустым, Worker спросит `getMe`;
-- `APP_SHORT_NAME` — `cones`, если такое short name у Mini App;
+- `APP_SHORT_NAME` — `app`, если такое short name у Mini App;
 - `ALLOWED_ORIGINS` — там должен быть `https://<логин>.github.io`;
 - `DEV_MODE` — `0` для продакшена.
 
@@ -193,7 +193,7 @@ npm run deploy:pages
 
 После этого на `https://unevenjoy.github.io/shishki/` появятся онлайн-кнопки.
 В BotFather → `/newapp` укажите **Web App URL = Pages-адрес**, short name
-`cones`. Приглашение открывает Pages как Mini App, откуда клиент идёт в Worker.
+`app`. Приглашение открывает Pages как Mini App, откуда клиент идёт в Worker.
 
 ### Локальная проверка Worker'а
 
@@ -257,7 +257,7 @@ https://app<id>.tgcloud.ai/
 
 1. `/newapp` → выберите бота.
 2. **Web App URL** — адрес `https://app<id>.tgcloud.ai/` из шага 2.
-3. Short name — `cones` (или поменяйте `APP_SHORT_NAME` в
+3. Short name — `app` (или поменяйте `APP_SHORT_NAME` в
    `tgcloud/lib/settings.js` и сделайте `push`).
 4. Иконка — можно загрузить `docs/bot-icon.png`.
 5. По желанию: `/setmenubutton` → тот же URL, чтобы игра открывалась с кнопки
@@ -324,14 +324,14 @@ cp .env.example .env
 BOT_TOKEN=123456789:AA...
 PUBLIC_URL=https://random-words.trycloudflare.com
 BOT_USERNAME=my_cones_bot
-BOT_APP_NAME=cones
+BOT_APP_NAME=app
 DEV_MODE=0
 ```
 
 ### 4. Mini App в BotFather
 
 1. `/newapp` → бот → **Web App URL** = `PUBLIC_URL`.
-2. Short name — `cones`.
+2. Short name — `app`.
 3. Кнопка меню: `npm run setup:bot`.
 
 ### 5. Запуск

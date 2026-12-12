@@ -84,7 +84,7 @@ export default {
       return json(
         {
           botUsername,
-          botAppName: env.APP_SHORT_NAME || 'cones',
+          botAppName: env.APP_SHORT_NAME || 'app',
           cloudflare: true,
         },
         200,

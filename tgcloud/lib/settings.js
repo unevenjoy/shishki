@@ -3,4 +3,4 @@
  * что вы указали там, иначе ссылка-приглашение t.me/<бот>/<имя> не откроется.
  * Если имя другое — поменяйте здесь и сделайте push.
  */
-export const APP_SHORT_NAME = 'cones';
+export const APP_SHORT_NAME = 'app';
