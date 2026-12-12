@@ -74,6 +74,9 @@ http://localhost:3000/?transport=serverless&name=Алиса
 `tgcloud.ai`, тот же клиент сам включит многопользовательский режим — менять
 код не нужно.
 
+**Живой сайт:** https://unevenjoy.github.io/shishki/  
+**Репозиторий:** https://github.com/unevenjoy/shishki
+
 ### Первый деплой
 
 ```bash
